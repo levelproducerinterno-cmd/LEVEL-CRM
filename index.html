@@ -167,7 +167,8 @@
   .status-msg{font-size:0.8rem;color:#888;}
 
   .kpi-section{background:#fff;padding:18px 28px 22px;border-bottom:1px solid #e4e0d6;}
-  .kpi-section-title{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;color:#888;font-weight:700;margin-bottom:12px;}
+  .kpi-section-title{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;color:#888;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;}
+  .kpi-section-title::after{content:'';}
   .kpi-wrap{display:flex;gap:22px;flex-wrap:wrap;}
   .kpi-item{min-width:220px;flex:1;max-width:320px;}
   .kpi-header{display:flex;justify-content:space-between;font-size:0.88rem;font-weight:700;margin-bottom:6px;color:#1c1c1c;}
@@ -1316,6 +1317,27 @@
 
     .recl-wrap, .clientes-grid-wrap{padding:16px;max-width:100%;}
     .modal{padding:20px 18px;}
+
+    /* Tarjetas de cliente: a tamaño de escritorio (200px fijo) apenas cabía una
+       por fila en celular. Se encogen para que quepan 2 (o 3 en pantallas un
+       poco más anchas) y se vea como cuadrícula, no como una sola columna. */
+    .clientes-grid{gap:12px;}
+    .cliente-pill{width:140px;}
+    .cliente-pill .portada{height:62px;font-size:1.7rem;}
+    .cliente-pill .nombre{padding:9px 10px;font-size:0.82rem;}
+
+    /* "Objetivo de la semana" (editores/CM): en escritorio es una barra fija
+       arriba del calendario, pero en celular llegaba a ocupar media pantalla
+       antes de ver un solo día. Ahora empieza colapsado y se expande al tocar
+       el título; el calendario ya no se esconde detrás. */
+    .kpi-section-title{cursor:pointer;user-select:none;}
+    .kpi-section-title::after{content:'▾';font-size:0.65rem;transition:transform 0.2s;}
+    .kpi-wrap{display:none;}
+    .kpi-section.expandido .kpi-wrap{display:flex;margin-top:4px;}
+    .kpi-section.expandido .kpi-section-title{margin-bottom:12px;}
+    .kpi-section:not(.expandido) .kpi-section-title{margin-bottom:0;}
+    .kpi-section.expandido .kpi-section-title::after{transform:rotate(180deg);}
+    .kpi-item{min-width:0;flex:1 1 130px;}
   }
 </style>
 </head>
@@ -3201,7 +3223,7 @@ Nombre cliente:
 // Cambia este valor cada vez que se entrega un index.html nuevo. Sirve para avisarle a
 // quien tenga una pestaña vieja abierta que hay una versión más nueva (evita que edite
 // "a ciegas" sobre código desactualizado y pierda cambios sin darse cuenta).
-const APP_BUILD = '2026-11-23-cm-ve-calendario-edicion';
+const APP_BUILD = '2026-11-29-movil-mas-compacto';
 
 const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyEwyX5U5LVpIwKXgHYyrePyIbiUkpMFWRo6fFEt3fzxpgR_IFwhE7kwWDWQdO1K2T3/exec';
 // Dominio fijo de producción. Todos los links que se comparten con clientes/candidatos deben
@@ -7399,6 +7421,19 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
         notifBox.style.display = 'none';
       }
     }
+  });
+});
+
+// En celular, "Objetivo de la semana" arranca colapsado (ver regla @media en
+// el <style>); al tocar el título se expande/colapsa. En escritorio la regla
+// no aplica (siempre está expandido), así que el click no tiene efecto visual.
+document.querySelectorAll('.kpi-section-title').forEach(titulo => {
+  titulo.addEventListener('click', () => {
+    titulo.closest('.kpi-section').classList.toggle('expandido');
+    // Cambia la altura de la barra de arriba: el encabezado de días pegajoso
+    // (Edición/CM) tiene que recalcular dónde se detiene.
+    _fijarTopDowRow('edicion');
+    _fijarTopDowRow('cm');
   });
 });
 
