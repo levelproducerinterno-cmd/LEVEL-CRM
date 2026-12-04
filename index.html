@@ -3223,7 +3223,7 @@ Nombre cliente:
 // Cambia este valor cada vez que se entrega un index.html nuevo. Sirve para avisarle a
 // quien tenga una pestaña vieja abierta que hay una versión más nueva (evita que edite
 // "a ciegas" sobre código desactualizado y pierda cambios sin darse cuenta).
-const APP_BUILD = '2026-11-29-movil-mas-compacto';
+const APP_BUILD = '2026-12-04-santi-ve-diagnostico-hoy';
 
 const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyEwyX5U5LVpIwKXgHYyrePyIbiUkpMFWRo6fFEt3fzxpgR_IFwhE7kwWDWQdO1K2T3/exec';
 // Dominio fijo de producción. Todos los links que se comparten con clientes/candidatos deben
@@ -10367,6 +10367,7 @@ function entrarAlCRM(){
   aplicarPermisosDeTabs();
   aplicarPermisosDeSubtabs();
   aplicarPermisosDeLineas();
+  aplicarPermisosDeProspeccion();
   cargarTeam();
   cargarClientes().then(() => cargarNotificacionesClientes());
   cargarDatos('edicion');
@@ -12188,17 +12189,41 @@ document.querySelectorAll('.linea-btn').forEach(btn => {
   btn.addEventListener('click', () => cambiarLinea(btn.dataset.linea));
 });
 
+// Excepción temporal: Santi (editor) necesita ver SOLO el Diagnóstico de
+// Prospección, únicamente el 4 de diciembre de 2026, porque va a hacer una
+// propuesta usando ese diagnóstico. Quitar este bloque después de esa fecha
+// (o antes, si Sofía lo pide) — no está pensado para quedarse.
+function _excepcionSantiDiagnosticoHoy(){
+  const HOY_LIMITE = '2026-12-04';
+  const hoy = new Date().toISOString().slice(0, 10);
+  return hoy === HOY_LIMITE && USUARIO_ACTUAL && USUARIO_ACTUAL.ID === 'id-mrp9t0mm-2sebxd';
+}
+
 // Oculta del sidebar las líneas que no correspondan al rol del usuario logueado.
 // Si la línea activa queda oculta, regresa a Operación.
 function aplicarPermisosDeLineas(){
   document.querySelectorAll('.linea-btn').forEach(btn => {
     const rol = btn.dataset.rolLinea; // sin data-rol-linea = visible para todos
-    const permitido = !rol || usuarioTieneRol(rol);
+    let permitido = !rol || usuarioTieneRol(rol);
+    if(!permitido && btn.dataset.linea === 'prospeccion' && _excepcionSantiDiagnosticoHoy()) permitido = true;
     btn.classList.toggle('rol-hide', !permitido);
   });
   const activa = document.querySelector('.linea-btn.active');
   if(activa && activa.classList.contains('rol-hide')){
     cambiarLinea('operacion');
+  }
+}
+
+// Dentro de Prospección, oculta "Propuesta" y "Juntas" para quien no sea Dirección
+// (la excepción de arriba solo abre la puerta a Prospección, no a esas dos).
+function aplicarPermisosDeProspeccion(){
+  document.querySelectorAll('.pros-tab-btn').forEach(btn => {
+    const permitido = btn.dataset.pros === 'diagnostico' || usuarioTieneRol('Direccion');
+    btn.classList.toggle('rol-hide', !permitido);
+  });
+  const activa = document.querySelector('.pros-tab-btn.active');
+  if(activa && activa.classList.contains('rol-hide')){
+    cambiarProsTab('diagnostico');
   }
 }
 
